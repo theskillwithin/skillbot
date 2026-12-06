@@ -236,6 +236,7 @@ const channels = {
   "#primate": [greekQuestionMark, youtubeTitle],
   "#metal": [youtubeTitle],
   "#adhd": [youtubeTitle],
+  "##libertarian": [youtubeTitle],
   // "#javascript": [greekQuestionMark, youtubeTitle],
 };
 

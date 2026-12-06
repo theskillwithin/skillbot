@@ -128,9 +128,10 @@ test("joins every channel on register without waiting on NickServ", () => {
   assert.ok(bot.joined.includes("##ketochat"));
   assert.ok(bot.joined.includes("#gatsbyjs"));
   assert.ok(bot.joined.includes("#adhd"));
+  assert.ok(bot.joined.includes("##libertarian"));
   assert.equal(
     new Set(bot.joined).size,
-    14,
+    15,
     "every channel is joined, each exactly once"
   );
 });
