@@ -25,18 +25,48 @@ as before.
    If the bot runs under systemd with an absolute path to the old Node binary,
    update `ExecStart` to the new one (`which node`) and `systemctl daemon-reload`.
 
-2. Reinstall and test (step 2 below): `rm -rf node_modules && npm ci && npm test`.
+2. Pull, reinstall and test (on Node 26):
+
+   ```bash
+   cd /path/to/skillbot
+   git rev-parse HEAD   # note this, for rolling back
+   git pull
+   rm -rf node_modules
+   npm ci
+   npm test
+   ```
 
 3. Check the service environment for `DOTENV_*` variables. dotenv 18 reads
-   `DOTENV_PATH`, `DOTENV_OVERRIDE`, `DOTENV_ENCODING`, `DOTENV_FAST`,
-   `DOTENV_DEBUG` and `DOTENV_QUIET` (and their `DOTENV_CONFIG_*` forms) from
-   the environment as defaults. The bot sets none of these; if your systemd
-   unit or shell profile does, they now apply.
+   `DOTENV_PATH`, `DOTENV_OVERRIDE`, `DOTENV_ENCODING`, `DOTENV_FAST` and
+   `DOTENV_DEBUG` (and their `DOTENV_CONFIG_*` forms) from the environment as
+   defaults. The bot sets none of these; if your systemd unit or shell profile
+   does, they now apply.
 
-4. Restart and watch (step 4 below).
+4. Restart and watch:
 
-Rolling back to the previous release needs no Node downgrade: it requires
-Node 24 or newer, which Node 26 satisfies.
+   ```bash
+   sudo systemctl restart skillbot    # or: pm2 restart skillbot
+   journalctl -u skillbot -f          # or: pm2 logs skillbot
+   ```
+
+   Under PM2, the daemon keeps the Node it was started with. Run `pm2 update`
+   from a shell on Node 26, then check `pm2 show skillbot` reports node.js
+   version 26.x.
+
+   A healthy start: the bot connects, authenticates with SASL and joins every
+   channel straight away.
+
+### Rolling back
+
+Node 26 can stay installed: the previous release requires Node 24 or newer.
+
+```bash
+cd /path/to/skillbot
+git checkout <commit noted in step 2>
+rm -rf node_modules
+npm ci
+sudo systemctl restart skillbot    # or: pm2 restart skillbot
+```
 
 ## Earlier release: irc-framework, SASL and Node.js 24
 
@@ -119,9 +149,8 @@ sudo systemctl restart skillbot    # or: pm2 restart skillbot
 journalctl -u skillbot -f          # or: pm2 logs skillbot
 ```
 
-What a healthy start looks like: the bot connects, identifies with NickServ,
-joins `#theskillwithin` immediately, and joins the remaining channels 10 seconds
-later.
+What a healthy start looks like: the bot connects, authenticates with SASL
+during registration, and joins every channel straight away.
 
 Things it will now log that it never used to:
 
