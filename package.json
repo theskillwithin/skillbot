@@ -4,7 +4,7 @@
   "description": "a bot that prevents chaos",
   "main": "index.js",
   "engines": {
-    "node": ">=24"
+    "node": ">=26"
   },
   "scripts": {
     "start": "node index.js",
@@ -22,7 +22,7 @@
   },
   "homepage": "https://github.com/theskillwithin/skillbot#readme",
   "dependencies": {
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "irc-framework": "^4.14.0",
     "lodash": "^4.18.1"
   }
