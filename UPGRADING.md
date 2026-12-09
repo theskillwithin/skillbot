@@ -7,12 +7,17 @@ now in maintenance) and upgrades dotenv from 17 to 18. There is no state to
 migrate and no `.env` change; the bot connects, identifies and answers exactly
 as before.
 
+Coming from a release older than the irc-framework/SASL one? Read
+[Earlier release](#earlier-release-irc-framework-sasl-and-nodejs-24) first
+(skip its Node 24 install), then follow these steps.
+
 1. Install Node 26:
 
    ```bash
    nvm install 26
    nvm use 26
-   node --version   # expect v26.x
+   nvm alias default 26   # so new shells, cron and services get 26 too
+   node --version         # expect v26.x
    ```
 
    Or from NodeSource on Debian/Ubuntu:
@@ -40,18 +45,29 @@ as before.
    `DOTENV_PATH`, `DOTENV_OVERRIDE`, `DOTENV_ENCODING`, `DOTENV_FAST` and
    `DOTENV_DEBUG` (and their `DOTENV_CONFIG_*` forms) from the environment as
    defaults. The bot sets none of these; if your systemd unit or shell profile
-   does, they now apply.
+   does, they now apply. `DOTENV_DEBUG` in particular makes dotenv log on every
+   start even though the bot asks it to be quiet.
 
-4. Restart and watch:
+4. Under PM2 only, move PM2 itself onto Node 26 first. The daemon keeps the
+   Node it was started with, and its boot unit hardcodes that Node's path.
+   From a shell on Node 26:
+
+   ```bash
+   npm install -g pm2   # with nvm, global packages are per Node version
+   pm2 update           # respawn the daemon on Node 26
+   pm2 unstartup        # then run the command it prints
+   pm2 startup          # then run the command it prints
+   pm2 save
+   ```
+
+5. Restart and watch:
 
    ```bash
    sudo systemctl restart skillbot    # or: pm2 restart skillbot
    journalctl -u skillbot -f          # or: pm2 logs skillbot
    ```
 
-   Under PM2, the daemon keeps the Node it was started with. Run `pm2 update`
-   from a shell on Node 26, then check `pm2 show skillbot` reports node.js
-   version 26.x.
+   Under PM2, check that `pm2 show skillbot` reports node.js version 26.x.
 
    A healthy start: the bot connects, authenticates with SASL and joins every
    channel straight away.
@@ -62,11 +78,14 @@ Node 26 can stay installed: the previous release requires Node 24 or newer.
 
 ```bash
 cd /path/to/skillbot
-git checkout <commit noted in step 2>
+git reset --hard <commit noted in step 2>
 rm -rf node_modules
 npm ci
 sudo systemctl restart skillbot    # or: pm2 restart skillbot
 ```
+
+`git reset --hard` keeps the checkout on its branch, so the next upgrade's
+`git pull` still works.
 
 ## Earlier release: irc-framework, SASL and Node.js 24
 
@@ -174,5 +193,5 @@ rm -rf node_modules
 npm ci
 ```
 
-The previous release runs on Node 18+ and needs no other changes, so a rollback
-does not require downgrading Node.
+The release before irc-framework runs on Node 18+ and needs no other changes,
+so a rollback does not require downgrading Node.
