@@ -1,9 +1,49 @@
 # Upgrading a running skillbot deployment
 
-This release swaps the IRC client library and requires **Node.js 24**. There is
+## Node.js 26 and dotenv 18
+
+This release requires **Node.js 26** (the current LTS, "Lithium"; Node 24 is
+now in maintenance) and upgrades dotenv from 17 to 18. There is no state to
+migrate and no `.env` change; the bot connects, identifies and answers exactly
+as before.
+
+1. Install Node 26:
+
+   ```bash
+   nvm install 26
+   nvm use 26
+   node --version   # expect v26.x
+   ```
+
+   Or from NodeSource on Debian/Ubuntu:
+
+   ```bash
+   curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
+   sudo apt-get install -y nodejs
+   ```
+
+   If the bot runs under systemd with an absolute path to the old Node binary,
+   update `ExecStart` to the new one (`which node`) and `systemctl daemon-reload`.
+
+2. Reinstall and test (step 2 below): `rm -rf node_modules && npm ci && npm test`.
+
+3. Check the service environment for `DOTENV_*` variables. dotenv 18 reads
+   `DOTENV_PATH`, `DOTENV_OVERRIDE`, `DOTENV_ENCODING`, `DOTENV_FAST`,
+   `DOTENV_DEBUG` and `DOTENV_QUIET` (and their `DOTENV_CONFIG_*` forms) from
+   the environment as defaults. The bot sets none of these; if your systemd
+   unit or shell profile does, they now apply.
+
+4. Restart and watch (step 4 below).
+
+Rolling back to the previous release needs no Node downgrade: it requires
+Node 24 or newer, which Node 26 satisfies.
+
+## Earlier release: irc-framework, SASL and Node.js 24
+
+That release swapped the IRC client library and required **Node.js 24**. There is
 no database and no state to migrate — the upgrade is a reinstall and a restart.
 
-## 0. Authentication moved to SASL
+### 0. Authentication moved to SASL
 
 The bot now identifies with **SASL** during connection registration instead of
 messaging NickServ after connecting.
@@ -23,10 +63,11 @@ If authentication fails the bot now disconnects and logs
 `SASL authentication failed (<reason>)` rather than carrying on unidentified.
 Check that first if it starts looping on reconnect after this upgrade.
 
-## 1. Node.js 24
+### 1. Node.js 24
 
-`node-fetch` is gone; the bot uses the built-in `fetch`. Node 24 is the current
-LTS and what this release is tested against.
+`node-fetch` is gone; the bot uses the built-in `fetch`. Node 24 was the LTS at
+the time. Current releases need Node 26 instead: follow the steps at the top of
+this file.
 
 With nvm:
 
@@ -46,7 +87,7 @@ sudo apt-get install -y nodejs
 If the bot runs under systemd with an absolute path to the old Node binary,
 update `ExecStart` to the new one (`which node`) and `systemctl daemon-reload`.
 
-## 2. Pull and reinstall
+### 2. Pull and reinstall
 
 ```bash
 cd /path/to/skillbot
@@ -59,7 +100,7 @@ npm test
 `npm test` runs entirely offline — it stubs the IRC client and never connects to
 a server — so it is safe to run on the box before restarting.
 
-## 3. Environment
+### 3. Environment
 
 `.env` is unchanged. Both variables are still required:
 
@@ -71,7 +112,7 @@ YOUTUBE=your-youtube-data-api-key
 Nothing else needs to change. The bot joins the same channels and answers the
 same commands as before.
 
-## 4. Restart and watch
+### 4. Restart and watch
 
 ```bash
 sudo systemctl restart skillbot    # or: pm2 restart skillbot
@@ -96,7 +137,7 @@ Things it will now log that it never used to:
   lookup. Previously this crashed the whole process; now it is just a log line.
   A 403 usually means the API key is expired or over quota.
 
-## Rolling back
+### Rolling back
 
 ```bash
 git checkout <previous-commit>

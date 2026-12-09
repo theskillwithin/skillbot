@@ -13,7 +13,7 @@ It watches the channels it joins and responds to a handful of things:
 
 ## Setup
 
-Requires Node.js 24 or newer (see `.nvmrc`). The bot uses the built-in
+Requires Node.js 26 or newer (see `.nvmrc`). The bot uses the built-in
 `fetch` and the built-in test runner.
 
 ```bash
